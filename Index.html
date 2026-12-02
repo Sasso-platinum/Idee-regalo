@@ -1,0 +1,1821 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Regali di Natale — Sasso &amp; Gabriele</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* Reset e impostazioni base minimal */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --bg-color: #050508;
+      --text-primary: #ffffff;
+      --text-secondary: #d4d4d8;
+      --border-subtle: rgba(255, 255, 255, 0.24);
+      --card-bg: rgba(12, 12, 18, 0.78);
+
+      /* Tema Viola — Sezione Sasso */
+      --purple-accent: #a855f7;
+      --purple-border: #a855f7;
+      --purple-glow: rgba(168, 85, 247, 0.36);
+
+      /* Tema Blu — Sezione Gabriele */
+      --blue-accent: #3b82f6;
+      --blue-border: #3b82f6;
+      --blue-glow: rgba(59, 130, 246, 0.36);
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100dvh;
+      background-color: var(--bg-color);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overflow-x: hidden;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Sfondo animato con onde sottili colorate */
+    #waves-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    /* Sfondo dedicato alla sezione Extra: ciliegie 🍒 su tutto lo schermo nero */
+    #cherry-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    /* Vignettatura morbida per aumentare la leggibilità del testo */
+    .bg-vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(circle at center, rgba(5, 5, 8, 0.26) 0%, rgba(5, 5, 8, 0.84) 100%);
+      transition: opacity 0.3s ease;
+    }
+
+    body.cherry-mode #waves-canvas {
+      opacity: 0;
+    }
+
+    body.cherry-mode #cherry-canvas {
+      opacity: 1;
+    }
+
+    body.cherry-mode .bg-vignette {
+      opacity: 0.2;
+    }
+
+    /* Pulsante pillola flottante per attivare/disattivare la musica chill */
+    .chill-audio-toggle {
+      position: fixed;
+      top: max(0.85rem, env(safe-area-inset-top));
+      right: max(0.85rem, env(safe-area-inset-right));
+      z-index: 20;
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.48rem 0.85rem;
+      min-height: 36px;
+      border-radius: 999px;
+      background: rgba(12, 12, 18, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      user-select: none;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+      transition: background-color 0.18s ease,
+                  border-color 0.18s ease,
+                  color 0.18s ease,
+                  transform 0.14s ease,
+                  opacity 0.2s ease;
+    }
+
+    @media (hover: hover) {
+      .chill-audio-toggle:hover {
+        background: rgba(24, 24, 34, 0.94);
+        border-color: rgba(255, 255, 255, 0.42);
+      }
+    }
+
+    .chill-audio-toggle:active,
+    .chill-audio-toggle.is-pressed {
+      transform: scale(0.96);
+    }
+
+    .chill-audio-toggle:focus-visible {
+      outline: 2px solid #93c5fd;
+      outline-offset: 2px;
+    }
+
+    .chill-audio-toggle .chill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: #34d399;
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.75);
+      transition: background-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .chill-audio-toggle[aria-pressed="false"] .chill-dot,
+    .chill-audio-toggle.is-muted .chill-dot {
+      background-color: #71717a;
+      box-shadow: none;
+    }
+
+    .chill-audio-toggle.is-extra-paused {
+      opacity: 0.72;
+      border-color: rgba(168, 85, 247, 0.55);
+    }
+
+    /* Contenitore principale centrato a schermo intero */
+    .app-container {
+      position: relative;
+      z-index: 2;
+      min-height: 100dvh;
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 2.25rem 1.35rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+    }
+
+    /* Gestione schermate con dissolvenza fluida */
+    .screen {
+      display: none;
+      width: 100%;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1),
+                  transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .screen.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Tipografia */
+    .main-message {
+      font-size: clamp(1.35rem, 4.8vw, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      max-width: 32ch;
+      margin-bottom: 2.3rem;
+    }
+
+    .greeting-highlight {
+      font-weight: 600;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.5);
+      padding-bottom: 1px;
+    }
+
+    .section-eyebrow {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: var(--text-secondary);
+      margin-bottom: 0.6rem;
+    }
+
+    .section-eyebrow.purple-text {
+      color: #d8b4fe;
+    }
+
+    .section-eyebrow.blue-text {
+      color: #93c5fd;
+    }
+
+    .section-title {
+      font-size: clamp(1.7rem, 5.5vw, 2.4rem);
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+      margin-bottom: 1.75rem;
+    }
+
+    /* Gruppi di pulsanti */
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1rem;
+      width: 100%;
+      max-width: 460px;
+    }
+
+    /* Pulsante base minimal (valido anche per <a> stilizzato come pulsante) */
+    .btn-outline {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      background-color: transparent;
+      color: #ffffff;
+      border: 1.5px solid #ffffff;
+      border-radius: 12px;
+      padding: 0.92rem 2.1rem;
+      min-width: 145px;
+      min-height: 52px;
+      font-family: inherit;
+      font-size: 1.05rem;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.18s ease,
+                  color 0.18s ease,
+                  border-color 0.18s ease,
+                  transform 0.14s ease,
+                  box-shadow 0.18s ease;
+    }
+
+    @media (hover: hover) {
+      .btn-outline:hover {
+        background-color: #ffffff;
+        color: #000000;
+        box-shadow: 0 0 22px rgba(255, 255, 255, 0.25);
+      }
+    }
+
+    .btn-outline:active,
+    .btn-outline:focus-visible,
+    .btn-outline.is-pressed {
+      background-color: #ffffff;
+      color: #000000;
+      outline: none;
+      transform: scale(0.97);
+    }
+
+    /* TEMA VIOLA — Sezione Sasso */
+    .btn-purple {
+      border-color: var(--purple-border);
+      color: #ffffff;
+      background-color: rgba(5, 5, 8, 0.55);
+    }
+
+    @media (hover: hover) {
+      .btn-purple:hover {
+        background-color: var(--purple-accent);
+        border-color: var(--purple-accent);
+        color: #ffffff;
+        box-shadow: 0 0 26px var(--purple-glow);
+      }
+    }
+
+    .btn-purple:active,
+    .btn-purple:focus-visible,
+    .btn-purple.is-pressed,
+    .btn-purple.is-active-tab {
+      background-color: var(--purple-accent);
+      border-color: var(--purple-accent);
+      color: #ffffff;
+      box-shadow: 0 0 26px var(--purple-glow);
+      outline: none;
+      transform: scale(0.97);
+    }
+
+    /* TEMA BLU — Sezione Gabriele */
+    .btn-blue {
+      border-color: var(--blue-border);
+      color: #ffffff;
+      background-color: rgba(5, 5, 8, 0.55);
+    }
+
+    @media (hover: hover) {
+      .btn-blue:hover {
+        background-color: var(--blue-accent);
+        border-color: var(--blue-accent);
+        color: #ffffff;
+        box-shadow: 0 0 26px var(--blue-glow);
+      }
+    }
+
+    .btn-blue:active,
+    .btn-blue:focus-visible,
+    .btn-blue.is-pressed {
+      background-color: var(--blue-accent);
+      border-color: var(--blue-accent);
+      color: #ffffff;
+      box-shadow: 0 0 26px var(--blue-glow);
+      outline: none;
+      transform: scale(0.97);
+    }
+
+    .btn-small {
+      padding: 0.65rem 1.45rem;
+      min-width: auto;
+      min-height: 44px;
+      font-size: 0.92rem;
+      margin-top: 2rem;
+    }
+
+    /* GRIGLIA 5 RIQUADRI CLICCABILI (Sasso -> Elementi generali) */
+    .elements-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.95rem;
+    }
+
+    @media (min-width: 540px) {
+      .elements-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .elements-grid .element-tile:last-child {
+        grid-column: span 2;
+      }
+    }
+
+    .element-tile {
+      appearance: none;
+      width: 100%;
+      background-color: var(--card-bg);
+      border: 1.5px solid var(--purple-border);
+      border-radius: 14px;
+      padding: 1.35rem 1.25rem;
+      min-height: 76px;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 1.15rem;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: background-color 0.18s ease,
+                  border-color 0.18s ease,
+                  color 0.18s ease,
+                  transform 0.14s ease,
+                  box-shadow 0.18s ease;
+    }
+
+    .element-tile .tile-arrow {
+      font-size: 1.15rem;
+      opacity: 0.8;
+      transition: transform 0.18s ease, opacity 0.18s ease;
+    }
+
+    @media (hover: hover) {
+      .element-tile:hover {
+        background-color: var(--purple-accent);
+        border-color: var(--purple-accent);
+        color: #ffffff;
+        box-shadow: 0 0 28px var(--purple-glow);
+      }
+      .element-tile:hover .tile-arrow {
+        opacity: 1;
+        transform: translateX(4px);
+      }
+    }
+
+    .element-tile:active,
+    .element-tile:focus-visible,
+    .element-tile.is-pressed {
+      background-color: var(--purple-accent);
+      border-color: var(--purple-accent);
+      color: #ffffff;
+      box-shadow: 0 0 28px var(--purple-glow);
+      outline: none;
+      transform: scale(0.98);
+    }
+
+    /* GRIGLIA 3 RIQUADRI CLICCABILI (Gabriele -> Categorie in tema Blu) */
+    .gabriele-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.95rem;
+    }
+
+    @media (min-width: 540px) {
+      .gabriele-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .gabriele-tile {
+      appearance: none;
+      width: 100%;
+      background-color: var(--card-bg);
+      border: 1.5px solid var(--blue-border);
+      border-radius: 14px;
+      padding: 1.35rem 1.25rem;
+      min-height: 76px;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 1.15rem;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: background-color 0.18s ease,
+                  border-color 0.18s ease,
+                  color 0.18s ease,
+                  transform 0.14s ease,
+                  box-shadow 0.18s ease;
+    }
+
+    .gabriele-tile .tile-arrow {
+      font-size: 1.15rem;
+      opacity: 0.8;
+      transition: transform 0.18s ease, opacity 0.18s ease;
+    }
+
+    @media (hover: hover) {
+      .gabriele-tile:hover {
+        background-color: var(--blue-accent);
+        border-color: var(--blue-accent);
+        color: #ffffff;
+        box-shadow: 0 0 28px var(--blue-glow);
+      }
+      .gabriele-tile:hover .tile-arrow {
+        opacity: 1;
+        transform: translateX(4px);
+      }
+    }
+
+    .gabriele-tile:active,
+    .gabriele-tile:focus-visible,
+    .gabriele-tile.is-pressed,
+    .gabriele-tile.is-active-cat {
+      background-color: var(--blue-accent);
+      border-color: var(--blue-accent);
+      color: #ffffff;
+      box-shadow: 0 0 28px var(--blue-glow);
+      outline: none;
+      transform: scale(0.98);
+    }
+
+    .gabriele-status-note {
+      width: 100%;
+      max-width: 46ch;
+      margin-top: 1.35rem;
+      font-size: clamp(0.98rem, 3.6vw, 1.1rem);
+      font-weight: 500;
+      color: var(--text-primary);
+      line-height: 1.55;
+    }
+
+    .gabriele-feedback-box {
+      width: 100%;
+      margin-top: 1.15rem;
+    }
+
+    /* Card minimal nelle sotto-sezioni */
+    .placeholder-box {
+      width: 100%;
+      background: var(--card-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 1.65rem 1.4rem;
+      text-align: left;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .placeholder-box.purple-border {
+      border-color: var(--purple-border);
+    }
+
+    .placeholder-box.blue-border {
+      border-color: var(--blue-border);
+    }
+
+    .placeholder-badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 0.22rem 0.65rem;
+      border-radius: 999px;
+      margin-bottom: 0.85rem;
+      border: 1px solid var(--blue-border);
+      color: #93c5fd;
+    }
+
+    .placeholder-box h3 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-bottom: 0.45rem;
+      color: #ffffff;
+    }
+
+    .placeholder-box p {
+      font-size: 0.96rem;
+      color: var(--text-secondary);
+    }
+
+    /* Sezioni dettagliate Sasso */
+    .detail-intro {
+      font-size: clamp(1.02rem, 3.8vw, 1.18rem);
+      color: var(--text-primary);
+      max-width: 44ch;
+      margin-bottom: 1.65rem;
+      line-height: 1.6;
+    }
+
+    .digitali-btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.85rem;
+      width: 100%;
+      margin-bottom: 1.65rem;
+    }
+
+    .cards-stack {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 1.35rem;
+      text-align: left;
+    }
+
+    .item-block {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .item-header-box {
+      width: 100%;
+      background-color: var(--card-bg);
+      border: 1.5px solid var(--purple-border);
+      border-radius: 13px;
+      padding: 1rem 1.25rem;
+      font-size: 1.12rem;
+      font-weight: 600;
+      color: #ffffff;
+      letter-spacing: -0.01em;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 4px 20px rgba(168, 85, 247, 0.1);
+    }
+
+    .item-subtext {
+      font-size: 0.94rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      padding: 0 0.35rem;
+    }
+
+    .jojo-parts-list {
+      list-style: none;
+      margin-top: 0.55rem;
+      padding-left: 0.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.28rem;
+      font-size: 0.9rem;
+      color: #e4e4e7;
+    }
+
+    .jojo-parts-list li::before {
+      content: "• ";
+      color: var(--purple-accent);
+      font-weight: 700;
+    }
+
+    /* SEZIONE EXTRA: scritta "Lero Lero Lero", video in loop e tasto indietro */
+    .extra-only-wrapper {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.25rem;
+    }
+
+    .lero-title {
+      font-size: clamp(1.9rem, 6.5vw, 2.75rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      text-shadow: 0 2px 18px rgba(0, 0, 0, 0.95);
+    }
+
+    #kakyoin-video.lero-video {
+      display: block;
+      width: 100%;
+      max-width: 420px;
+      min-height: 220px;
+      aspect-ratio: 16 / 9;
+      background: #09090b;
+      border: 1.5px solid var(--purple-border);
+      border-radius: 12px;
+      object-fit: contain;
+      box-shadow: 0 12px 42px rgba(0, 0, 0, 0.92);
+    }
+  </style>
+</head>
+<body>
+  <!-- Controllo musica chill di sottofondo -->
+  <button
+    type="button"
+    id="chill-music-toggle"
+    class="chill-audio-toggle"
+    aria-pressed="true"
+    aria-label="Attiva o disattiva musica chill di sottofondo"
+  >
+    <span class="chill-dot" aria-hidden="true"></span>
+    <span id="chill-music-label">Chill Music: ON</span>
+  </button>
+
+  <!-- Sfondo animato con onde sottili colorate -->
+  <canvas id="waves-canvas" aria-hidden="true"></canvas>
+  <!-- Sfondo alternativo con emoji di Ciliegie 🍒 su tutto lo schermo nero (solo in Extra) -->
+  <canvas id="cherry-canvas" aria-hidden="true"></canvas>
+  <div class="bg-vignette" aria-hidden="true"></div>
+
+  <main class="app-container">
+    <!-- 1. SCHERMATA BENVENUTO -->
+    <section id="screen-welcome" class="screen active visible" aria-label="Benvenuto">
+      <p class="main-message">
+        Eccoti, <span id="dynamic-greeting" class="greeting-highlight">buongiorno</span> se sei qui vuol dire che sei in cerca di regali di Natale per Me (Sasso) o Gabriele, giusto?
+      </p>
+      <div class="btn-group">
+        <a href="https://www.google.com" id="btn-no" class="btn-outline">No</a>
+        <button type="button" id="btn-yes" class="btn-outline">Si</button>
+      </div>
+    </section>
+
+    <!-- 2. SCHERMATA SCELTA PERSONA -->
+    <section id="screen-select" class="screen" aria-label="Selezione destinatario">
+      <p class="main-message">
+        Bene!<br />Seleziona uno di noi per continuare
+      </p>
+      <div class="btn-group">
+        <button type="button" id="btn-sasso" class="btn-outline btn-purple">Sasso</button>
+        <button type="button" id="btn-gabriele" class="btn-outline btn-blue">Gabriele</button>
+      </div>
+      <button type="button" id="btn-back-welcome" class="btn-outline btn-small">← Indietro</button>
+    </section>
+
+    <!-- 3A. INTRO SEZIONE SASSO (Tema Viola) -->
+    <section id="screen-sasso-intro" class="screen" aria-label="Introduzione Sasso">
+      <span class="section-eyebrow purple-text">Area Sasso</span>
+      <p class="main-message">
+        Qui vedrai spunti e idee su cosa potresti regalare a me medesimo (Sasso) a Natale!
+      </p>
+      <div class="btn-group">
+        <button type="button" id="btn-sasso-start" class="btn-outline btn-purple">Cominciamo!</button>
+      </div>
+      <button type="button" class="btn-outline btn-purple btn-small js-back-select">← Indietro</button>
+    </section>
+
+    <!-- 3B. ELEMENTI GENERALI SASSO (5 riquadri cliccabili in tema Viola) -->
+    <section id="screen-sasso-elements" class="screen" aria-label="Elementi generali Sasso">
+      <span class="section-eyebrow purple-text">Sasso • Categorie</span>
+      <h1 class="section-title">Elementi generali:</h1>
+
+      <div class="elements-grid">
+        <button type="button" class="element-tile js-sasso-cat" data-category="Manga">
+          <span>Manga</span>
+          <span class="tile-arrow">→</span>
+        </button>
+
+        <button type="button" class="element-tile js-sasso-cat" data-category="Figure e Funko">
+          <span>Figure e Funko</span>
+          <span class="tile-arrow">→</span>
+        </button>
+
+        <button type="button" class="element-tile js-sasso-cat" data-category="Digitali">
+          <span>Digitali</span>
+          <span class="tile-arrow">→</span>
+        </button>
+
+        <button type="button" class="element-tile js-sasso-cat" data-category="Soldi">
+          <span>Soldi</span>
+          <span class="tile-arrow">→</span>
+        </button>
+
+        <button type="button" class="element-tile js-sasso-cat" data-category="Extra">
+          <span>Extra</span>
+          <span class="tile-arrow">→</span>
+        </button>
+      </div>
+
+      <button type="button" id="btn-back-sasso-intro" class="btn-outline btn-purple btn-small">← Indietro</button>
+    </section>
+
+    <!-- 3C-1. SOTTO-SEZIONE MANGA DI SASSO -->
+    <section id="screen-sasso-manga" class="screen" aria-label="Sezione Manga Sasso">
+      <span class="section-eyebrow purple-text">Sasso • Manga</span>
+      <h1 class="section-title">Manga</h1>
+
+      <p class="detail-intro">
+        ultimamente di manga ne sto seguendo parecchi ma principalmente uno: "Le Bizzarre Avventure di JoJo"
+      </p>
+
+      <div class="cards-stack">
+        <div class="item-block">
+          <div class="item-header-box">Steel ball run (parte 7)</div>
+          <p class="item-subtext">
+            Steel ball run è la settima parte di JoJo è la prima che leggo visto che posseggo il primo volume. 1/16
+          </p>
+        </div>
+
+        <div class="item-block">
+          <div class="item-header-box">JoJolion (parte 8)</div>
+          <p class="item-subtext">
+            JoJolion è l'ottava parte di JoJo non so nulla essendo che non ho ancora finito parte 7 ma mi piacerebbe leggerla e collezionarla prima o poi
+          </p>
+        </div>
+
+        <div class="item-block">
+          <div class="item-header-box">The JoJolands (parte 9)</div>
+          <p class="item-subtext">
+            The JoJolands è la nona e momentaneamente ultima parte di JoJo ancora in corso e per me segue lo stesso ragionamento dell'ottava
+          </p>
+        </div>
+
+        <div class="item-block">
+          <div class="item-header-box">Le bizzarre Avventure di JoJo</div>
+          <div class="item-subtext">
+            <p>
+              Ovviamente non escludiamo tutto il resto di JoJo che super apprezzo e non posseggo nulla (ad eccezione del primo volume di parte 7) -Parte 1: Phantom Blood -Parte 2: Battle Tendency -Parte 3: Stardust Crusaders (my fav) -Parte 4: Diamond is Unbreakable -Parte 5: Golden Wind -Parte 6: Stone Ocean
+            </p>
+            <ul class="jojo-parts-list">
+              <li>-Parte 1: Phantom Blood</li>
+              <li>-Parte 2: Battle Tendency</li>
+              <li>-Parte 3: Stardust Crusaders (my fav)</li>
+              <li>-Parte 4: Diamond is Unbreakable</li>
+              <li>-Parte 5: Golden Wind</li>
+              <li>-Parte 6: Stone Ocean</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="btn-outline btn-purple btn-small js-back-sasso-elements">← Indietro</button>
+    </section>
+
+    <!-- 3C-2. SOTTO-SEZIONE FIGURE E FUNKO DI SASSO -->
+    <section id="screen-sasso-figure" class="screen" aria-label="Sezione Figure e Funko Sasso">
+      <span class="section-eyebrow purple-text">Sasso • Figure e Funko</span>
+      <h1 class="section-title">Figure e Funko</h1>
+
+      <p class="detail-intro">
+        Come già detto nella sezione precedente ultimamente sono in fissa con JoJo quindi anche qui parleremo di quest'opera e dei miei personaggi preferiti così sapete chi scegliere
+      </p>
+
+      <div class="cards-stack">
+        <div class="item-block">
+          <div class="item-header-box">DIO brando</div>
+          <p class="item-subtext">
+            DIO è l'antagonista principale de Le bizzarre Avventure di JoJo nonché uno dei miei personaggi preferiti. Onestamente preferisco la versione di parte 3 (Stardust Crusaders) ma anche le altre non sono per niente male.
+          </p>
+        </div>
+
+        <div class="item-block">
+          <div class="item-header-box">Joseph Joestar</div>
+          <p class="item-subtext">
+            Joseph Joestar è il secondo protagonista di JoJo e un'altro dei miei personaggi preferiti, principalmente nelle sue versioni di Parte 2 (Battle tendency) e 3 (Stardust Crusaders)
+          </p>
+        </div>
+
+        <div class="item-block">
+          <div class="item-header-box">Kira Yoshikage</div>
+          <p class="item-subtext">
+            Kira Yoshikage è il 4 villain principale di JoJo nella parte Diamond is Unbreakable
+          </p>
+        </div>
+
+        <div class="item-block">
+          <div class="item-header-box">Jean Pierre Polnareff e Giorno Giovanna</div>
+          <p class="item-subtext">
+            Jean Pierre Polnareff e Giorno Giovanna sono personaggi principali di rispettivamente parte 3 (Stardust Crusaders) e parte 5 (Golden Wind, ambientata a Napoli)
+          </p>
+        </div>
+      </div>
+
+      <button type="button" class="btn-outline btn-purple btn-small js-back-sasso-elements">← Indietro</button>
+    </section>
+
+    <!-- 3C-3. SOTTO-SEZIONE DIGITALI DI SASSO -->
+    <section id="screen-sasso-digitali" class="screen" aria-label="Sezione Digitali Sasso">
+      <span class="section-eyebrow purple-text">Sasso • Digitali</span>
+      <h1 class="section-title">Digitali-Playstation</h1>
+
+      <div class="digitali-btn-row">
+        <button type="button" id="btn-digitali-codici" class="btn-outline btn-purple">Codici d'acquisto/Ricariche</button>
+        <button type="button" id="btn-digitali-giochi" class="btn-outline btn-purple">Giochi</button>
+      </div>
+
+      <div id="digitali-codici-content" class="placeholder-box purple-border" style="display: none;">
+        <h3>Codici d'acquisto/Ricariche</h3>
+        <p style="white-space: pre-line; margin-top: 0.65rem;">I codici d'acquisto o ricariche sono soldi portati in digitale (nel mio caso) sulla PlayStation come già sapete tramite scontrino dal Tabbacchino (LoL rima) come sempre super apprezzati (come tutto ciò che sto mettendo nel sito)
+Tagli disponibili:
+PlayStation Network/Shop
+-10€
+-20€
+-50€
+-80€
+-100€
+-150€
+(ovviamente si possono sommare Ex: 1 da 20 e 1 da 10= 30€)</p>
+      </div>
+
+      <div id="digitali-giochi-content" class="placeholder-box purple-border" style="display: none;">
+        <p>Ultimamente non penso di volere qualche gioco in particolare quindi è a vostra scelta qui (per consigli contattare Adele)</p>
+      </div>
+
+      <button type="button" class="btn-outline btn-purple btn-small js-back-sasso-elements">← Indietro</button>
+    </section>
+
+    <!-- 3C-4. SOTTO-SEZIONE SOLDI DI SASSO -->
+    <section id="screen-sasso-soldi" class="screen" aria-label="Sezione Soldi Sasso">
+      <span class="section-eyebrow purple-text">Sasso • Soldi</span>
+      <h1 class="section-title">Soldi</h1>
+
+      <div class="placeholder-box purple-border">
+        <p>
+          non c'è bisogno di dire nulla i soldi sono soldi vanno sempre bene insomma HAHAHAHh LoL
+        </p>
+      </div>
+
+      <button type="button" class="btn-outline btn-purple btn-small js-back-sasso-elements">← Indietro</button>
+    </section>
+
+    <!-- 3C-5. SOTTO-SEZIONE EXTRA DI SASSO -->
+    <section id="screen-sasso-detail" class="screen" aria-label="Sezione Extra Sasso">
+      <div class="extra-only-wrapper">
+        <h1 class="lero-title">Lero Lero Lero</h1>
+        <video
+          id="kakyoin-video"
+          class="lero-video"
+          src="LERO LERO LERO LERO_1.mp4"
+          autoplay
+          loop
+          playsinline
+          controls
+        ></video>
+      </div>
+
+      <button type="button" class="btn-outline btn-purple btn-small js-back-sasso-elements">← Indietro</button>
+    </section>
+
+    <!-- 4A. INTRO SEZIONE GABRIELE (Tema Blu) -->
+    <section id="screen-gabriele-intro" class="screen" aria-label="Introduzione Gabriele">
+      <span class="section-eyebrow blue-text">Area Gabriele</span>
+      <p class="main-message">
+        Qui vedrai spunti e idee su cosa potresti regalare a Gabri a Natale!
+      </p>
+      <div class="btn-group">
+        <button type="button" id="btn-gabriele-start" class="btn-outline btn-blue">Cominciamo!</button>
+      </div>
+      <button type="button" class="btn-outline btn-blue btn-small js-back-select">← Indietro</button>
+    </section>
+
+    <!-- 4B. CATEGORIE GABRIELE (Tema Blu: Vestiti, Giochi, Altro) -->
+    <section id="screen-gabriele-placeholder" class="screen" aria-label="Categorie Gabriele">
+      <span class="section-eyebrow blue-text">Gabriele • Categorie</span>
+      <h1 class="section-title">Elementi generali:</h1>
+
+      <div class="gabriele-grid" role="group" aria-label="Categorie per Gabriele">
+        <button type="button" class="gabriele-tile js-gabriele-cat" data-category="Vestiti">
+          <span>Vestiti</span>
+          <span class="tile-arrow">→</span>
+        </button>
+
+        <button type="button" class="gabriele-tile js-gabriele-cat" data-category="Giochi">
+          <span>Giochi</span>
+          <span class="tile-arrow">→</span>
+        </button>
+
+        <button type="button" class="gabriele-tile js-gabriele-cat" data-category="Altro">
+          <span>Altro</span>
+          <span class="tile-arrow">→</span>
+        </button>
+      </div>
+
+      <p class="gabriele-status-note">
+        Gabriele non ha ancora deciso tutto, restate sintonizzati per futuri aggiornamenti!
+      </p>
+
+      <button type="button" id="btn-back-gabriele-intro" class="btn-outline btn-blue btn-small">← Indietro</button>
+    </section>
+
+    <!-- 4C-1. SOTTO-SEZIONE VESTITI DI GABRIELE (Tema Blu) -->
+    <section id="screen-gabriele-vestiti" class="screen" aria-label="Sezione Vestiti Gabriele">
+      <span class="section-eyebrow blue-text">Gabriele • Vestiti</span>
+      <h1 class="section-title">Maglia Ronaldo</h1>
+
+      <div class="placeholder-box blue-border">
+        <p>
+          La maglia di Cristiano Ronaldo è uno di desideri di Gabri, la sua preferita è quella del Real Madrid Blu
+        </p>
+      </div>
+
+      <button type="button" class="btn-outline btn-blue btn-small js-back-gabriele-categories">← Indietro</button>
+    </section>
+
+    <!-- 4C-2. SOTTO-SEZIONE GIOCHI DI GABRIELE (Tema Blu) -->
+    <section id="screen-gabriele-giochi" class="screen" aria-label="Sezione Giochi Gabriele">
+      <span class="section-eyebrow blue-text">Gabriele • Giochi</span>
+      <h1 class="section-title">Pallone</h1>
+
+      <div class="placeholder-box blue-border">
+        <p>
+          oltre al basket Gabri ama anche il calcio e come Pallone apprezza molto il Pallone della Champions League 2026
+        </p>
+      </div>
+
+      <button type="button" class="btn-outline btn-blue btn-small js-back-gabriele-categories">← Indietro</button>
+    </section>
+
+    <!-- 4C-3. SOTTO-SEZIONE ALTRO DI GABRIELE (Tema Blu) -->
+    <section id="screen-gabriele-altro" class="screen" aria-label="Sezione Altro Gabriele">
+      <span class="section-eyebrow blue-text">Gabriele • Altro</span>
+      <h1 class="section-title">Altro</h1>
+
+      <div class="placeholder-box blue-border">
+        <p>
+          Se sei qui vuol dire xhe non ti bastano le idee quindi Beh vedi tu HAHAHAHAH scherzo, Gabri aggiungerà altro FORSE o Forse No, Chissà.
+        </p>
+      </div>
+
+      <button type="button" class="btn-outline btn-blue btn-small js-back-gabriele-categories">← Indietro</button>
+    </section>
+  </main>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        let screenTransitionTimer = null;
+        const videoCandidates = [
+          'LERO LERO LERO LERO_1.mp4',
+          '1000302564.mp4',
+          'video_1.mp4'
+        ];
+        let candidateIndex = 0;
+
+        /* =====================================================================
+           MOTORE MUSICA CHILL / LO-FI SINTETIZZATO (WEB AUDIO API)
+           - Funziona offline su localhost senza file audio esterni
+           - Progressione accordi caldi (Fmaj7 -> Em7 -> Dm7 -> Cmaj7) con
+             pad morbidi, note di pianoforte elettrico e filtro passa-basso
+           - Si avvia in modo fluido alla prima interazione utente
+           - Salva la preferenza ON/OFF in localStorage
+           - Si mette in pausa / muta automaticamente nella sezione Extra di Sasso
+             e riprende all'uscita (se non disattivata manualmente)
+           ===================================================================== */
+        const CHILL_STORAGE_KEY = 'sasso_gabriele_chill_music_enabled_v1';
+
+        const chillAudioEngine = (() => {
+          let audioCtx = null;
+          let masterGain = null;
+          let musicBusGain = null;
+          let lowpassFilter = null;
+          let stepTimer = null;
+          let stepIndex = 0;
+          let isRunning = false;
+          let userEnabled = true;
+          let inExtraSection = false;
+          let unlockedByGesture = false;
+
+          // Carica preferenza salvata dall'utente
+          try {
+            const saved = window.localStorage.getItem(CHILL_STORAGE_KEY);
+            if (saved !== null) {
+              userEnabled = saved === 'true';
+            }
+          } catch (e) {
+            userEnabled = true;
+          }
+
+          // Progressione lo-fi rilassante (frequenze in Hz)
+          const chords = [
+            // Fmaj7: F3, A3, C4, E4
+            { bass: 87.31, notes: [174.61, 220.00, 261.63, 329.63] },
+            // Em7: E3, G3, B3, D4
+            { bass: 82.41, notes: [164.81, 196.00, 246.94, 293.66] },
+            // Dm7: D3, F3, A3, C4
+            { bass: 73.42, notes: [146.83, 174.61, 220.00, 261.63] },
+            // Cmaj7: C3, E3, G3, B3
+            { bass: 65.41, notes: [130.81, 164.81, 196.00, 246.94] }
+          ];
+
+          function ensureContext() {
+            if (audioCtx) {
+              return audioCtx;
+            }
+            const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextCtor) {
+              return null;
+            }
+
+            try {
+              audioCtx = new AudioContextCtor();
+
+              lowpassFilter = audioCtx.createBiquadFilter();
+              lowpassFilter.type = 'lowpass';
+              lowpassFilter.frequency.setValueAtTime(920, audioCtx.currentTime);
+              lowpassFilter.Q.setValueAtTime(0.7, audioCtx.currentTime);
+
+              musicBusGain = audioCtx.createGain();
+              // Volume complessivo delicato e non invadente
+              musicBusGain.gain.setValueAtTime(0.16, audioCtx.currentTime);
+
+              masterGain = audioCtx.createGain();
+              masterGain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+
+              lowpassFilter.connect(musicBusGain);
+              musicBusGain.connect(masterGain);
+              masterGain.connect(audioCtx.destination);
+            } catch (err) {
+              audioCtx = null;
+            }
+            return audioCtx;
+          }
+
+          function shouldBeAudible() {
+            return userEnabled && !inExtraSection;
+          }
+
+          function syncMasterGain(immediate = false) {
+            if (!audioCtx || !masterGain) return;
+            try {
+              const now = audioCtx.currentTime;
+              const target = shouldBeAudible() ? 0.85 : 0.0001;
+              masterGain.gain.cancelScheduledValues(now);
+              if (immediate) {
+                masterGain.gain.setValueAtTime(target, now);
+              } else {
+                masterGain.gain.setTargetAtTime(target, now, 0.14);
+              }
+            } catch (err) {
+              // Ignora errori di rampa gain
+            }
+          }
+
+          function playWarmChordPad(chord, durationSec) {
+            if (!audioCtx || !lowpassFilter) return;
+            try {
+              const now = audioCtx.currentTime;
+              chord.notes.forEach((freq, idx) => {
+                const osc = audioCtx.createOscillator();
+                const voiceGain = audioCtx.createGain();
+
+                osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+                osc.frequency.setValueAtTime(freq, now);
+                // Leggero detune naturale per calore analogico
+                osc.detune.setValueAtTime((idx - 1.5) * 4, now);
+
+                const attack = 0.65;
+                const release = 0.85;
+                const peak = 0.045 / chord.notes.length;
+
+                voiceGain.gain.setValueAtTime(0.0001, now);
+                voiceGain.gain.linearRampToValueAtTime(peak, now + attack);
+                voiceGain.gain.setValueAtTime(peak, now + Math.max(attack + 0.1, durationSec - release));
+                voiceGain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+                osc.connect(voiceGain);
+                voiceGain.connect(lowpassFilter);
+
+                osc.start(now);
+                osc.stop(now + durationSec + 0.05);
+              });
+            } catch (err) {
+              // Ignora errori sintesi pad
+            }
+          }
+
+          function playSoftPluck(freq, durationSec = 0.75, peakGain = 0.055) {
+            if (!audioCtx || !lowpassFilter) return;
+            try {
+              const now = audioCtx.currentTime;
+              const osc = audioCtx.createOscillator();
+              const env = audioCtx.createGain();
+
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, now);
+
+              env.gain.setValueAtTime(0.0001, now);
+              env.gain.linearRampToValueAtTime(peakGain, now + 0.025);
+              env.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
+
+              osc.connect(env);
+              env.connect(lowpassFilter);
+
+              osc.start(now);
+              osc.stop(now + durationSec + 0.04);
+            } catch (err) {
+              // Ignora errori sintesi pluck
+            }
+          }
+
+          function scheduleStep() {
+            if (!isRunning || !audioCtx || !shouldBeAudible()) return;
+
+            const chordIndex = Math.floor(stepIndex / 4) % chords.length;
+            const beatInBar = stepIndex % 4;
+            const chord = chords[chordIndex];
+
+            // Ogni 4 step cambia accordo con un pad caldo e una nota bassa morbida
+            if (beatInBar === 0) {
+              playWarmChordPad(chord, 3.35);
+              playSoftPluck(chord.bass, 1.45, 0.075);
+            }
+
+            // Arpeggio dolce in stile electric piano lo-fi
+            const arpOrder = [0, 2, 1, 3];
+            const noteFreq = chord.notes[arpOrder[beatInBar]];
+            playSoftPluck(noteFreq * 2, 0.85, 0.032);
+
+            // Nota di passaggio leggera sul quarto battito di alcune battute
+            if (beatInBar === 3 && chordIndex % 2 === 1) {
+              setTimeout(() => {
+                if (isRunning && shouldBeAudible()) {
+                  playSoftPluck(chord.notes[2] * 2, 0.55, 0.024);
+                }
+              }, 420);
+            }
+
+            stepIndex = (stepIndex + 1) % (chords.length * 4);
+          }
+
+          function startLoop() {
+            if (isRunning) return;
+            const ctx = ensureContext();
+            if (!ctx) return;
+
+            try {
+              if (ctx.state === 'suspended') {
+                ctx.resume().catch(() => {});
+              }
+              isRunning = true;
+              syncMasterGain(false);
+              scheduleStep();
+              // 850ms per battito -> circa 70 BPM rilassati
+              stepTimer = window.setInterval(scheduleStep, 850);
+            } catch (err) {
+              isRunning = false;
+            }
+          }
+
+          function stopLoop() {
+            if (stepTimer !== null) {
+              clearInterval(stepTimer);
+              stepTimer = null;
+            }
+            isRunning = false;
+            syncMasterGain(false);
+          }
+
+          function updateToggleUi() {
+            const btn = document.getElementById('chill-music-toggle');
+            const label = document.getElementById('chill-music-label');
+            if (!btn || !label) return;
+
+            btn.setAttribute('aria-pressed', userEnabled ? 'true' : 'false');
+            btn.classList.toggle('is-muted', !userEnabled);
+            btn.classList.toggle('is-extra-paused', userEnabled && inExtraSection);
+
+            if (!userEnabled) {
+              label.textContent = 'Chill Music: OFF';
+            } else if (inExtraSection) {
+              label.textContent = 'Chill Music: PAUSA (Extra)';
+            } else {
+              label.textContent = 'Chill Music: ON';
+            }
+          }
+
+          function applyPlaybackState() {
+            updateToggleUi();
+            if (!userEnabled || inExtraSection) {
+              stopLoop();
+              if (audioCtx && audioCtx.state === 'running' && inExtraSection) {
+                syncMasterGain(false);
+              }
+              return;
+            }
+
+            if (unlockedByGesture) {
+              startLoop();
+            }
+          }
+
+          function notifyUserGesture() {
+            unlockedByGesture = true;
+            if (userEnabled && !inExtraSection) {
+              startLoop();
+            }
+          }
+
+          function setUserEnabled(enabled) {
+            userEnabled = Boolean(enabled);
+            unlockedByGesture = true;
+            try {
+              window.localStorage.setItem(CHILL_STORAGE_KEY, String(userEnabled));
+            } catch (err) {
+              // Ignora errori storage
+            }
+            applyPlaybackState();
+          }
+
+          function toggleUserEnabled() {
+            setUserEnabled(!userEnabled);
+          }
+
+          function setExtraSectionActive(active) {
+            const nextExtra = Boolean(active);
+            if (inExtraSection === nextExtra) {
+              updateToggleUi();
+              return;
+            }
+            inExtraSection = nextExtra;
+            applyPlaybackState();
+          }
+
+          function syncWithCurrentViewState() {
+            const extraScreen = document.getElementById('screen-sasso-detail');
+            const hashIsExtra = window.location.hash === '#screen-sasso-detail';
+            const screenIsExtra = Boolean(
+              extraScreen &&
+              extraScreen.classList.contains('active') &&
+              extraScreen.classList.contains('visible')
+            );
+            const bodyHasCherry = document.body.classList.contains('cherry-mode');
+            setExtraSectionActive(hashIsExtra || screenIsExtra || bodyHasCherry);
+          }
+
+          return {
+            initUi() {
+              updateToggleUi();
+              const toggleBtn = document.getElementById('chill-music-toggle');
+              if (toggleBtn) {
+                toggleBtn.addEventListener('click', (event) => {
+                  event.stopPropagation();
+                  toggleUserEnabled();
+                });
+              }
+
+              // Avvio automatico pulito al primo gesto dell'utente sulla pagina
+              const gestureEvents = ['pointerdown', 'touchstart', 'keydown'];
+              gestureEvents.forEach((evtName) => {
+                document.addEventListener(evtName, () => {
+                  notifyUserGesture();
+                }, { passive: true });
+              });
+
+              window.addEventListener('hashchange', () => {
+                syncWithCurrentViewState();
+              });
+
+              document.addEventListener('visibilitychange', () => {
+                if (document.hidden && audioCtx && audioCtx.state === 'running') {
+                  syncMasterGain(false);
+                } else if (!document.hidden) {
+                  syncWithCurrentViewState();
+                }
+              });
+
+              syncWithCurrentViewState();
+            },
+            notifyUserGesture,
+            setExtraSectionActive,
+            syncWithCurrentViewState
+          };
+        })();
+
+        /**
+         * Aggiorna il saluto in base all'ora locale:
+         * - 14:00 - 16:59 -> "buonpomeriggio"
+         * - 17:00+ o prima delle 06:00 -> "buonasera"
+         * - 06:00 - 13:59 -> "buongiorno"
+         */
+        function updateGreetingByTime() {
+          try {
+            const hour = new Date().getHours();
+            const greetingEl = document.getElementById('dynamic-greeting');
+            if (!greetingEl) return;
+
+            let greetingText = 'buongiorno';
+            if (hour >= 14 && hour <= 16) {
+              greetingText = 'buonpomeriggio';
+            } else if (hour >= 17 || hour < 6) {
+              greetingText = 'buonasera';
+            }
+
+            greetingEl.textContent = greetingText;
+          } catch (err) {
+            // Mantiene il testo predefinito in caso di errore
+          }
+        }
+
+        function getExtraVideoElement() {
+          return document.getElementById('kakyoin-video');
+        }
+
+        function stopExtraVideo() {
+          try {
+            document.body.classList.remove('cherry-mode');
+            const video = getExtraVideoElement();
+            if (video) {
+              video.pause();
+            }
+            chillAudioEngine.setExtraSectionActive(false);
+          } catch (err) {
+            // Ignora errori durante la pausa
+          }
+        }
+
+        function tryPlayExtraVideo(video) {
+          if (!video) return;
+          try {
+            video.loop = true;
+            video.playsInline = true;
+            video.muted = false;
+
+            const playPromise = video.play();
+            if (playPromise && typeof playPromise.catch === 'function') {
+              playPromise.catch(() => {
+                video.muted = true;
+                const mutedPromise = video.play();
+                if (mutedPromise && typeof mutedPromise.catch === 'function') {
+                  mutedPromise.catch(() => {});
+                }
+              });
+            }
+          } catch (err) {
+            // Ignora errori di riproduzione
+          }
+        }
+
+        function attachVideoFallbackListener() {
+          const video = getExtraVideoElement();
+          if (!video) return;
+
+          video.addEventListener('error', () => {
+            candidateIndex += 1;
+            if (candidateIndex < videoCandidates.length) {
+              video.setAttribute('src', videoCandidates[candidateIndex]);
+              video.load();
+              tryPlayExtraVideo(video);
+            }
+          });
+        }
+
+        function openExtraSectionNow() {
+          try {
+            const extraScreen = document.getElementById('screen-sasso-detail');
+            const video = getExtraVideoElement();
+
+            if (screenTransitionTimer) {
+              clearTimeout(screenTransitionTimer);
+              screenTransitionTimer = null;
+            }
+
+            chillAudioEngine.setExtraSectionActive(true);
+            document.body.classList.add('cherry-mode');
+
+            document.querySelectorAll('.screen').forEach((sec) => {
+              sec.classList.remove('active', 'visible');
+            });
+
+            if (extraScreen) {
+              extraScreen.classList.add('active', 'visible');
+            }
+
+            if (window.history && window.history.pushState) {
+              window.history.pushState({ screen: 'screen-sasso-detail' }, '', '#screen-sasso-detail');
+            }
+
+            if (video) {
+              if (!video.getAttribute('src')) {
+                video.setAttribute('src', videoCandidates[candidateIndex] || 'LERO LERO LERO LERO_1.mp4');
+              }
+              tryPlayExtraVideo(video);
+            }
+          } catch (err) {
+            // Evita che errori di riproduzione blocchino la schermata
+          }
+        }
+
+        function showScreen(targetId, pushHistory = true) {
+          try {
+            if (targetId === 'screen-sasso-detail') {
+              openExtraSectionNow();
+              return;
+            }
+
+            stopExtraVideo();
+
+            const currentActive = document.querySelector('.screen.active');
+            const nextScreen = document.getElementById(targetId);
+            if (!nextScreen) return;
+
+            if (currentActive === nextScreen && currentActive.classList.contains('visible')) {
+              return;
+            }
+
+            if (screenTransitionTimer) {
+              clearTimeout(screenTransitionTimer);
+              screenTransitionTimer = null;
+            }
+
+            if (pushHistory && window.history && window.history.pushState) {
+              window.history.pushState({ screen: targetId }, '', '#' + targetId);
+            }
+
+            const activateNext = () => {
+              document.querySelectorAll('.screen').forEach((sec) => {
+                sec.classList.remove('active', 'visible');
+              });
+              nextScreen.classList.add('active');
+              void nextScreen.offsetWidth;
+              requestAnimationFrame(() => {
+                nextScreen.classList.add('visible');
+                chillAudioEngine.syncWithCurrentViewState();
+              });
+            };
+
+            if (currentActive && currentActive.classList.contains('active')) {
+              currentActive.classList.remove('visible');
+              screenTransitionTimer = setTimeout(activateNext, 140);
+            } else {
+              activateNext();
+            }
+          } catch (err) {
+            const fallback = document.getElementById(targetId);
+            if (fallback) {
+              document.querySelectorAll('.screen').forEach((sec) => {
+                sec.classList.remove('active', 'visible');
+              });
+              fallback.classList.add('active', 'visible');
+              chillAudioEngine.syncWithCurrentViewState();
+            }
+          }
+        }
+
+        function initInteractions() {
+          try {
+            document.querySelectorAll('button, a.btn-outline').forEach((btn) => {
+              btn.addEventListener('touchstart', () => {
+                btn.classList.add('is-pressed');
+                chillAudioEngine.notifyUserGesture();
+              }, { passive: true });
+
+              btn.addEventListener('click', () => {
+                chillAudioEngine.notifyUserGesture();
+              });
+
+              ['touchend', 'touchcancel'].forEach((evt) => {
+                btn.addEventListener(evt, () => {
+                  setTimeout(() => btn.classList.remove('is-pressed'), 160);
+                }, { passive: true });
+              });
+            });
+
+            document.querySelectorAll('.js-gabriele-cat').forEach((tile) => {
+              tile.addEventListener('click', () => {
+                try {
+                  const category = tile.getAttribute('data-category');
+                  if (category === 'Vestiti') {
+                    showScreen('screen-gabriele-vestiti');
+                  } else if (category === 'Giochi') {
+                    showScreen('screen-gabriele-giochi');
+                  } else if (category === 'Altro') {
+                    showScreen('screen-gabriele-altro');
+                  }
+                } catch (err) {
+                  // Ignora errori durante l'apertura della sotto-sezione
+                }
+              });
+            });
+
+            document.querySelectorAll('.js-back-gabriele-categories').forEach((btn) => {
+              btn.addEventListener('click', () => showScreen('screen-gabriele-placeholder'));
+            });
+
+            const btnNo = document.getElementById('btn-no');
+            if (btnNo) {
+              btnNo.addEventListener('click', (event) => {
+                event.preventDefault();
+                window.location.href = 'https://www.google.com';
+              });
+            }
+
+            const btnYes = document.getElementById('btn-yes');
+            if (btnYes) {
+              btnYes.addEventListener('click', () => showScreen('screen-select'));
+            }
+
+            const btnBackWelcome = document.getElementById('btn-back-welcome');
+            if (btnBackWelcome) {
+              btnBackWelcome.addEventListener('click', () => showScreen('screen-welcome'));
+            }
+
+            const btnSasso = document.getElementById('btn-sasso');
+            if (btnSasso) {
+              btnSasso.addEventListener('click', () => showScreen('screen-sasso-intro'));
+            }
+
+            const btnGabriele = document.getElementById('btn-gabriele');
+            if (btnGabriele) {
+              btnGabriele.addEventListener('click', () => showScreen('screen-gabriele-intro'));
+            }
+
+            document.querySelectorAll('.js-back-select').forEach((btn) => {
+              btn.addEventListener('click', () => showScreen('screen-select'));
+            });
+
+            const btnSassoStart = document.getElementById('btn-sasso-start');
+            if (btnSassoStart) {
+              btnSassoStart.addEventListener('click', () => showScreen('screen-sasso-elements'));
+            }
+
+            const btnBackSassoIntro = document.getElementById('btn-back-sasso-intro');
+            if (btnBackSassoIntro) {
+              btnBackSassoIntro.addEventListener('click', () => showScreen('screen-sasso-intro'));
+            }
+
+            document.querySelectorAll('.js-sasso-cat').forEach((tile) => {
+              tile.addEventListener('click', () => {
+                const category = tile.getAttribute('data-category');
+                if (category === 'Manga') {
+                  showScreen('screen-sasso-manga');
+                } else if (category === 'Figure e Funko') {
+                  showScreen('screen-sasso-figure');
+                } else if (category === 'Digitali') {
+                  showScreen('screen-sasso-digitali');
+                } else if (category === 'Soldi') {
+                  showScreen('screen-sasso-soldi');
+                } else if (category === 'Extra') {
+                  openExtraSectionNow();
+                }
+              });
+            });
+
+            const btnCodici = document.getElementById('btn-digitali-codici');
+            const btnGiochi = document.getElementById('btn-digitali-giochi');
+            const boxCodici = document.getElementById('digitali-codici-content');
+            const boxGiochi = document.getElementById('digitali-giochi-content');
+
+            if (btnCodici && btnGiochi && boxCodici && boxGiochi) {
+              btnCodici.addEventListener('click', () => {
+                btnCodici.classList.add('is-active-tab');
+                btnGiochi.classList.remove('is-active-tab');
+                boxCodici.style.display = 'block';
+                boxGiochi.style.display = 'none';
+              });
+
+              btnGiochi.addEventListener('click', () => {
+                btnGiochi.classList.add('is-active-tab');
+                btnCodici.classList.remove('is-active-tab');
+                boxGiochi.style.display = 'block';
+                boxCodici.style.display = 'none';
+              });
+            }
+
+            document.querySelectorAll('.js-back-sasso-elements').forEach((btn) => {
+              btn.addEventListener('click', () => showScreen('screen-sasso-elements'));
+            });
+
+            const btnGabrieleStart = document.getElementById('btn-gabriele-start');
+            if (btnGabrieleStart) {
+              btnGabrieleStart.addEventListener('click', () => {
+                showScreen('screen-gabriele-placeholder');
+              });
+            }
+
+            const btnBackGabrieleIntro = document.getElementById('btn-back-gabriele-intro');
+            if (btnBackGabrieleIntro) {
+              btnBackGabrieleIntro.addEventListener('click', () => {
+                showScreen('screen-gabriele-intro');
+              });
+            }
+
+            window.addEventListener('popstate', (event) => {
+              const target = (event.state && event.state.screen)
+                ? event.state.screen
+                : (window.location.hash ? window.location.hash.slice(1) : 'screen-welcome');
+              showScreen(target || 'screen-welcome', false);
+            });
+          } catch (err) {
+            // Ignora errori di associazione eventi
+          }
+        }
+
+        function initWavesBackground() {
+          try {
+            const canvas = document.getElementById('waves-canvas');
+            if (!canvas || !canvas.getContext) return;
+            const ctx = canvas.getContext('2d');
+            let width = 0;
+            let height = 0;
+            let dpr = 1;
+            let time = 0;
+
+            const waves = [
+              { color: 'rgba(168, 85, 247, 0.38)', amp: 28, freq: 0.0040, speed: 0.010, phase: 0.0, yRatio: 0.22, width: 1.2 },
+              { color: 'rgba(59, 130, 246, 0.38)', amp: 32, freq: 0.0034, speed: 0.009, phase: 1.3, yRatio: 0.36, width: 1.2 },
+              { color: 'rgba(236, 72, 153, 0.28)', amp: 24, freq: 0.0048, speed: 0.012, phase: 2.5, yRatio: 0.50, width: 1.0 },
+              { color: 'rgba(52, 211, 153, 0.28)', amp: 30, freq: 0.0032, speed: 0.008, phase: 3.9, yRatio: 0.64, width: 1.1 },
+              { color: 'rgba(250, 204, 21, 0.22)', amp: 26, freq: 0.0045, speed: 0.011, phase: 5.2, yRatio: 0.78, width: 1.0 }
+            ];
+
+            function resize() {
+              dpr = Math.min(window.devicePixelRatio || 1, 2);
+              width = window.innerWidth;
+              height = window.innerHeight;
+              canvas.width = width * dpr;
+              canvas.height = height * dpr;
+              ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            function render() {
+              try {
+                ctx.clearRect(0, 0, width, height);
+                for (let i = 0; i < waves.length; i++) {
+                  const w = waves[i];
+                  ctx.beginPath();
+                  ctx.strokeStyle = w.color;
+                  ctx.lineWidth = w.width;
+
+                  const baseY = height * w.yRatio;
+                  const step = width < 600 ? 6 : 8;
+
+                  for (let x = 0; x <= width + step; x += step) {
+                    const y =
+                      baseY +
+                      Math.sin(x * w.freq + time * w.speed * 60 + w.phase) * w.amp +
+                      Math.cos(x * (w.freq * 0.55) - time * w.speed * 35 + w.phase) * (w.amp * 0.45);
+
+                    if (x === 0) {
+                      ctx.moveTo(x, y);
+                    } else {
+                      ctx.lineTo(x, y);
+                    }
+                  }
+                  ctx.stroke();
+                }
+                time += 0.016;
+              } catch (err) {
+                // Ignora errori frame
+              }
+              requestAnimationFrame(render);
+            }
+
+            window.addEventListener('resize', resize);
+            resize();
+            render();
+          } catch (err) {
+            // Ignora errori inizializzazione canvas onde
+          }
+        }
+
+        function initCherryBackground() {
+          try {
+            const cherryCanvas = document.getElementById('cherry-canvas');
+            if (!cherryCanvas || !cherryCanvas.getContext) return;
+            const cCtx = cherryCanvas.getContext('2d');
+            let cWidth = 0;
+            let cHeight = 0;
+            let cherries = [];
+            let cherryTick = 0;
+
+            function buildCherries() {
+              cherries = [];
+              const cols = Math.max(6, Math.floor(cWidth / 54));
+              const rows = Math.max(8, Math.floor(cHeight / 54));
+              const cellW = cWidth / cols;
+              const cellH = cHeight / rows;
+
+              for (let r = 0; r <= rows; r++) {
+                for (let c = 0; c <= cols; c++) {
+                  cherries.push({
+                    baseX: c * cellW + (r % 2 === 0 ? cellW * 0.25 : cellW * 0.75),
+                    baseY: r * cellH + cellH * 0.5,
+                    size: 22 + ((r + c) % 3) * 4,
+                    phase: r * 0.7 + c * 0.9
+                  });
+                }
+              }
+            }
+
+            function resizeCherryCanvas() {
+              const dpr = Math.min(window.devicePixelRatio || 1, 2);
+              cWidth = window.innerWidth;
+              cHeight = window.innerHeight;
+              cherryCanvas.width = cWidth * dpr;
+              cherryCanvas.height = cHeight * dpr;
+              cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+              buildCherries();
+            }
+
+            function renderCherries() {
+              try {
+                if (document.body.classList.contains('cherry-mode')) {
+                  cCtx.clearRect(0, 0, cWidth, cHeight);
+                  cCtx.textAlign = 'center';
+                  cCtx.textBaseline = 'middle';
+
+                  for (let i = 0; i < cherries.length; i++) {
+                    const ch = cherries[i];
+                    const offsetX = Math.sin(cherryTick * 0.03 + ch.phase) * 6;
+                    const offsetY = Math.cos(cherryTick * 0.025 + ch.phase) * 6;
+                    const angle = Math.sin(cherryTick * 0.04 + ch.phase) * 0.2;
+
+                    cCtx.save();
+                    cCtx.translate(ch.baseX + offsetX, ch.baseY + offsetY);
+                    cCtx.rotate(angle);
+                    cCtx.globalAlpha = 0.9;
+                    cCtx.font = `${ch.size}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+                    cCtx.fillText('🍒', 0, 0);
+                    cCtx.restore();
+                  }
+                  cherryTick += 1;
+                }
+              } catch (err) {
+                // Ignora errori frame ciliegie
+              }
+              requestAnimationFrame(renderCherries);
+            }
+
+            window.addEventListener('resize', resizeCherryCanvas);
+            resizeCherryCanvas();
+            renderCherries();
+          } catch (err) {
+            // Ignora errori inizializzazione canvas ciliegie
+          }
+        }
+
+        updateGreetingByTime();
+        attachVideoFallbackListener();
+        initInteractions();
+        chillAudioEngine.initUi();
+        initWavesBackground();
+        initCherryBackground();
+
+        if (window.location.hash === '#screen-sasso-detail') {
+          openExtraSectionNow();
+        } else if (window.history && window.history.replaceState) {
+          window.history.replaceState({ screen: 'screen-welcome' }, '', '#screen-welcome');
+        }
+      } catch (err) {
+        const welcome = document.getElementById('screen-welcome');
+        if (welcome) {
+          welcome.classList.add('active', 'visible');
+        }
+      }
+    });
+  </script>
+</body>
+</html>
